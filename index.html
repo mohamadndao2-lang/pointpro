@@ -1415,6 +1415,7 @@ vMore:function(){return this.sec("Plus","Configuration, sécurité et supervisio
   ["sites","📍 "+this.T("site")+"s & équipes","sites"],["users","👤 Utilisateurs & rôles","users"],["mails","📧 Quinzaines & emails","mails"],["settings","🏢 Mon entreprise","settings"],
   ["audit","🛡️ Journal d’audit","audit"],["notif","🔔 Notifications","notif"],["tests","🧪 Auto-tests","tests"],["guides","📖 Guides & FAQ","guides"]]
   .filter(function(m){return true}).map(function(m){return"<div class=\"lrow\" onclick=\"App.setTab('"+m[2]+"')\" style=\"cursor:pointer\"><div style=\"font-size:22px\">"+m[0].slice(0,3)+"</div><div class=\"grow\"><div class=\"nm\" style=\"font-size:15px\">"+m[0]+"</div></div><div class=\"mut\">›</div></div>"}).join("")+
+  "<div class=\"mut small\" style=\"text-align:center;margin-top:16px\">POINTPRO · version <b>2026-11-30-1</b> · quinzaines réglables + emails avec pièces jointes Word/Excel</div>"+
   "<div class=\"grid2\" style=\"margin-top:14px\"><button class=\"btn\" onclick=\"App.backupExport()\">💾 Sauvegarde</button>"+
   "<button class=\"btn\" onclick=\"document.getElementById('bimp').click()\">📥 Restaurer</button></div>"+
   "<button class=\"btn blk\" style=\"margin-top:10px\" onclick=\"App.pwaKit()\">📱 Générer le kit d’installation PWA (app sur le téléphone)</button>"+

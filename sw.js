@@ -1,4 +1,4 @@
-var C='pointpro-v2';
+var C='pointpro-v3';
 self.addEventListener('install',function(e){self.skipWaiting()});
 self.addEventListener('activate',function(e){e.waitUntil(
   caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return k!==C?caches.delete(k):null}))})
