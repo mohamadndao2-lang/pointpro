@@ -804,6 +804,7 @@ badgeTableXml:function(w,ridQ,ridP,ridL){var c=this.myCompany(),b=this.badgeOf(w
   p(ridQ?docxImg(ridQ,21,21):"")+p(t("POINTPRO",8,true,"94a3b8"))+
   "</w:tc></w:tr></w:tbl>"},
 docxForBadges:function(list){var self=this,rels="",files=[],rid=100;
+  list=list.filter(function(w){return self.badgeOf(w.id)});
   var xml="";
   list.forEach(function(w,i){var b=self.badgeOf(w.id);
     var rq="rId"+(rid++),rp="rId"+(rid++),rl="rId"+(rid++);
@@ -1236,7 +1237,7 @@ qzFiles:function(from,to){var rows=this.qzRows(from,to),tot=this.qzTotals(from,t
   bx+=para((c?c.name:"POINTPRO"),true,26)+para("RAPPORT DE QUINZAINE — "+this.qzLabel(from),true,22);
   bx+=para((c?[c.adresse,c.ville,c.tel1].filter(Boolean).join(" · "):""),false,16);
   bx+=para("Période : du "+dLabel(from)+" au "+dLabel(to),false)+para("Échéance de paiement : "+dLabel(this.qzDeadline(from,to)),true);
-  bx+="<w:tbl><w:tblPr><w:tblW w:w=\"9500\" w:type=\"dxa\"/><w:tblBorders>"+["top","left","bottom","right","insideH","insideV"].map(function(s){return"<w:"+s+" w:val=\"single\" w:sz=\"4\" w:color=\"334155\"/>"}).join("")+"</w:tblBorders></w:tblPr>"+
+  bx+="<w:tbl><w:tblPr><w:tblW w:w=\"9500\" w:type=\"dxa\"/><w:tblBorders>"+["top","left","bottom","right","insideH","insideV"].map(function(s){return"<w:"+s+" w:val=\"single\" w:sz=\"4\" w:color=\"334155\"/>"}).join("")+"</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w=\"2500\"/><w:gridCol w:w=\"1300\"/><w:gridCol w:w=\"900\"/><w:gridCol w:w=\"1300\"/><w:gridCol w:w=\"900\"/><w:gridCol w:w=\"2600\"/></w:tblGrid>"+
   tr(head,true)+rows.map(function(r){return tr([r.w.nom+" "+r.w.prenom,r.w.matricule,r.p.rawDays,fmtH(r.p.hours),fmtH(r.p.hs),fmM(r.p.estimated)],false)}).join("")+
   tr(["TOTAL","",tot.people+" ouvrier(s)",fmtH(tot.hours),fmtH(tot.hs),fmM(tot.money)],true)+"</w:tbl>";
   bx+=para("",false)+para("Édité par "+(this.user()?this.user().name:"—")+" le "+dLabel(today()),false,16)+para("Élaboré avec POINTPRO — SaaS de pointage mobile",false,14);
@@ -1346,7 +1347,7 @@ reportsDocx:function(kind,ids,from,to){var c=this.myCompany(),rows=this.reportRo
   p(run("Généré par POINTPRO le "+dLabel(today())+" — Édité par "+(this.user().name),16)+"");
   var head=["Nom","Matricule","Date","Arrivée","Départ","Pauses","Effectif","HS","Statut","Correction"];
   function tr(cells,bold){return"<w:tr>"+cells.map(function(cl){return"<w:tc><w:tcPr><w:tcW w:w=\"900\" w:type=\"dxa\"/></w:tcPr><w:p>"+run(String(cl),16,bold)+"</w:p></w:tc>"}).join("")+"</w:tr>"}
-  bodyXml+="<w:tbl><w:tblPr><w:tblW w:w=\"9500\" w:type=\"dxa\"/><w:tblBorders>"+["top","left","bottom","right","insideH","insideV"].map(function(s){return"<w:"+s+" w:val=\"single\" w:sz=\"4\" w:color=\"334155\"/>"}).join("")+"</w:tblBorders></w:tblPr>"+
+  bodyXml+="<w:tbl><w:tblPr><w:tblW w:w=\"9500\" w:type=\"dxa\"/><w:tblBorders>"+["top","left","bottom","right","insideH","insideV"].map(function(s){return"<w:"+s+" w:val=\"single\" w:sz=\"4\" w:color=\"334155\"/>"}).join("")+"</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w=\"1900\"/><w:gridCol w:w=\"1100\"/><w:gridCol w:w=\"900\"/><w:gridCol w:w=\"800\"/><w:gridCol w:w=\"800\"/><w:gridCol w:w=\"800\"/><w:gridCol w:w=\"800\"/><w:gridCol w:w=\"700\"/><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"1200\"/></w:tblGrid>"+
   tr(head,true)+rows.map(function(r){return tr(r,false)}).join("")+"</w:tbl>";
   bodyXml+=p(run("",16))+p(run("Visa responsable : ______________________    Visa travailleur : ______________________",16))+
   p(run("Élaboré avec POINTPRO — SaaS de pointage mobile",14,false,"94a3b8"));
@@ -1415,7 +1416,7 @@ vMore:function(){return this.sec("Plus","Configuration, sécurité et supervisio
   ["sites","📍 "+this.T("site")+"s & équipes","sites"],["users","👤 Utilisateurs & rôles","users"],["mails","📧 Quinzaines & emails","mails"],["settings","🏢 Mon entreprise","settings"],
   ["audit","🛡️ Journal d’audit","audit"],["notif","🔔 Notifications","notif"],["tests","🧪 Auto-tests","tests"],["guides","📖 Guides & FAQ","guides"]]
   .filter(function(m){return true}).map(function(m){return"<div class=\"lrow\" onclick=\"App.setTab('"+m[2]+"')\" style=\"cursor:pointer\"><div style=\"font-size:22px\">"+m[0].slice(0,3)+"</div><div class=\"grow\"><div class=\"nm\" style=\"font-size:15px\">"+m[0]+"</div></div><div class=\"mut\">›</div></div>"}).join("")+
-  "<div class=\"mut small\" style=\"text-align:center;margin-top:16px\">POINTPRO · version <b>2026-11-30-1</b> · quinzaines réglables + emails avec pièces jointes Word/Excel</div>"+
+  "<div class=\"mut small\" style=\"text-align:center;margin-top:16px\">POINTPRO · version <b>2026-12-01-1</b> · correction ouverture des rapports Word</div>"+
   "<div class=\"grid2\" style=\"margin-top:14px\"><button class=\"btn\" onclick=\"App.backupExport()\">💾 Sauvegarde</button>"+
   "<button class=\"btn\" onclick=\"document.getElementById('bimp').click()\">📥 Restaurer</button></div>"+
   "<button class=\"btn blk\" style=\"margin-top:10px\" onclick=\"App.pwaKit()\">📱 Générer le kit d’installation PWA (app sur le téléphone)</button>"+
