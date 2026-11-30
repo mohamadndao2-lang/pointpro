@@ -630,9 +630,19 @@ hoursRange:function(wId,from,to){var d=new Date(from+"T00:00:00"),end=new Date(t
   while(d<=end){var dt=today(d),r=this.computeDayC(wId,dt);if(r.arrivee){tot+=r.effectif;hs+=r.hs;days++}d.setDate(d.getDate()+1)}
   return{hours:tot,hs:hs,days:days}},
 quinzRange:function(d){var p=d.split("-"),y=+p[0],m=+p[1],day=+p[2];
+  var anch=DB.meta&&DB.meta.qzAnchor;
+  if(anch){var A=new Date(anch+"T00:00:00"),d2=new Date(d+"T00:00:00");
+    var n=Math.floor((d2-A)/86400000/15);
+    var f=new Date(A.getTime()+n*15*86400000),t2=new Date(f.getTime()+14*86400000);
+    function isoC(x){return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
+    return{from:isoC(f),to:isoC(t2),label:"quinzaine"}}
   if(day<=15)return{from:y+"-"+("0"+m).slice(-2)+"-01",to:y+"-"+("0"+m).slice(-2)+"-15",label:"1re quinzaine"};
   var last=new Date(y,m,0).getDate();
   return{from:y+"-"+("0"+m).slice(-2)+"-16",to:y+"-"+("0"+m).slice(-2)+"-"+("0"+last).slice(-2),label:"2e quinzaine"}},
+qzAnchorSet:function(){if(!can("manage"))return this.deny();
+  var v=val("qa_d");if(!v){this.toast("Choisis une date","no");return}
+  DB.meta.qzAnchor=v;audit("update","settings","qzAnchor",null,{anchor:v},"Cycle quinzaine");dbSave();
+  this.toast("Cycle réglé : les quinzaines commencent le "+dLabel(v)+" ✅","ok");this.render()},
 hoursTabsHtml:function(w){var d=today(),q=this.quinzRange(d),ym=d.slice(0,7);
   var hj=this.hoursRange(w.id,d,d),hq=this.hoursRange(w.id,q.from,q.to),hm=this.hoursRange(w.id,ym+"-01",d);
   var start=w.dateDebut&&w.dateDebut>d?w.dateDebut:d;
@@ -1200,7 +1210,9 @@ qzTotals:function(from,to){var h=0,hs=0,money=0,people=0;
   return{hours:h,hs:hs,money:money,people:people}},
 qzSubject:function(from,to){var c=this.myCompany();
   return"POINTPRO — Rapport "+this.qzLabel(from)+" ("+dLabel(from)+" au "+dLabel(to)+")"+(c?" · "+c.name:"")},
-qzLabel:function(from){var m=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][+from.slice(5,7)-1];
+qzLabel:function(from){var anch=DB.meta&&DB.meta.qzAnchor;
+  if(anch){var q=this.quinzRange(from);return"Quinzaine du "+dLabel(q.from)+" au "+dLabel(q.to)}
+  var m=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][+from.slice(5,7)-1];
   return(from.slice(8,10)==="01"?"1re quinzaine":"2e quinzaine")+" "+m.charAt(0).toUpperCase()+m.slice(1)+" "+from.slice(0,4)},
 qzText:function(from,to){var c=this.myCompany(),rows=this.qzRows(from,to),tot=this.qzTotals(from,to),dl=this.qzDeadline(from,to);
   var L="RAPPORT DE QUINZAINE — POINTPRO";
@@ -1264,9 +1276,10 @@ afterQzSend:function(from,to,ok){this.tmpMeta();
   this.render()},
 qzMailto:function(from,to){var emails=this.qzEmails();
   location.href="mailto:"+emails.join(",")+"?subject="+encodeURIComponent(this.qzSubject(from,to))+"&body="+encodeURIComponent(this.qzText(from,to))},
-qzOptions:function(){var out=[],d=new Date(today()+"T00:00:00"),self=this;
-  for(var i=0;i<6;i++){var q=self.quinzRange(today(d));out.push({from:q.from,to:q.to,label:self.qzLabel(q.from)+"  (du "+dLabel(q.from)+" au "+dLabel(q.to)+")"});
-    d.setDate(d.getDate()-16)}
+qzOptions:function(){var out=[],cur=today(),self=this;
+  for(var i=0;i<6;i++){var q=self.quinzRange(cur);
+    out.push({from:q.from,to:q.to,label:self.qzLabel(q.from)+"  (du "+dLabel(q.from)+" au "+dLabel(q.to)+")"});
+    var pd=new Date(q.from+"T00:00:00");pd.setDate(pd.getDate()-1);cur=today(pd)}
   return out},
 vMails:function(){if(!can("manage"))return this.deny();
   var self=this,emails=this.qzEmails(),auto=this.qzAuto(),d=today(),q=this.quinzRange(d);
@@ -1287,6 +1300,11 @@ vMails:function(){if(!can("manage"))return this.deny();
   "<div class=\"grid2\" style=\"margin-top:10px\"><button class=\"btn primary\" onclick=\"App.qzSendMail('"+curFrom+"','"+curTo+"')\">📧 Envoyer le rapport maintenant</button>"+
   "<button class=\"btn\" onclick=\"App.qzMailto('"+curFrom+"','"+curTo+"')\">✉️ Via mon app mail</button></div>"+
   (sent?"<div class=\"msg ok\" style=\"margin-top:10px\">✓ Rapport envoyé le "+dLabel(sent.sentAt)+"</div>":"")+"</div>"+
+  "<div class=\"card\" style=\"margin-top:14px\"><h3>🗓️ Début du cycle de pointage</h3>"+
+  "<div class=\"mut small\">Si vos pointages ne commencent pas le 1ᵉʳ du mois, réglez ici le premier jour du cycle. Les quinzaines deviennent des périodes de 15 jours à partir de cette date (ex : commence le 06 → 06/11 au 20/11, puis 21/11 au 05/12). Laissez vide pour le découpage standard (1ᵉʳ–15 / 16–fin de mois).</div>"+
+  "<label class=\"fld\" style=\"margin-top:10px\">Premier jour du cycle</label><input id=\"qa_d\" type=\"date\" value=\""+(DB.meta.qzAnchor||"")+"\">"+
+  "<button class=\"btn blk\" style=\"margin-top:8px\" onclick=\"App.qzAnchorSet()\">✔ Appliquer le cycle</button>"+
+  (DB.meta.qzAnchor?"<div class=\"msg ok\" style=\"margin-top:8px\">✓ Cycle actif à partir du "+dLabel(DB.meta.qzAnchor)+"</div>":"")+"</div>"+
   "<div class=\"card\" style=\"margin-top:14px\"><h3>🧾 Historique des envois</h3>"+
   (DB.meta.qzLog.length?DB.meta.qzLog.slice(0,10).map(function(l){return"<div class=\"mut small\" style=\"padding:4px 0\">"+(l.ok?"✓":l.pending?"⏳":"✕")+" "+esc(App.qzLabel(l.from))+" · "+l.ts.slice(0,16).replace("T"," ")+" · "+esc(l.by||"")+"</div>"}).join(""):"<div class=\"mut small\">Aucun envoi pour l'instant.</div>")+"</div>"},
 addEmail:function(){if(!can("manage"))return this.deny();
