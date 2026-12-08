@@ -408,13 +408,14 @@ function buildXlsx(sheetName,rows){ // rows:[[...]] ; nombres encodés en nombre
   var r1="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>";
   var wb="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\""+escX(sheetName)+"\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>";
   var r2="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>";
-  var st="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><fonts count=\"2\"><font/><font><b/></font></fonts><fills count=\"1\"><fill/></fills><borders count=\"1\"><border/></borders><cellStyleXfs count=\"1\"><xf/></cellStyleXfs><cellXfs count=\"2\"><xf/><xf fontId=\"1\" applyFont=\"1\"/></cellXfs></styleSheet>";
+  var st="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><fonts count=\"3\"><font><sz val=\"11\"/></font><font><b/><sz val=\"11\"/></font><font><b/><sz val=\"11\"/><color rgb=\"FFFFFFFF\"/></font></fonts><fills count=\"2\"><fill/><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF0E7490\"/><bgColor indexed=\"64\"/></patternFill></fill></fills><borders count=\"1\"><border/></borders><cellStyleXfs count=\"1\"><xf/></cellStyleXfs><cellXfs count=\"3\"><xf/><xf fontId=\"1\" applyFont=\"1\"/><xf fontId=\"2\" fillId=\"1\" applyFont=\"1\" applyFill=\"1\"/></cellXfs></styleSheet>";
   function colRef(i){var s="";i++;while(i>0){var r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26)+0;i=Math.floor((i-1)/26)}return s||"A"}
-  var sd="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"+
+  var cw=(rows[0]||[]).map(function(_,ci){var mx=8;rows.forEach(function(r){var v=String(r[ci]===undefined?"":r[ci]);if(v.length>mx)mx=v.length});return Math.min(45,Math.round(mx*1.2)+2)});
+  var sd="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><cols>"+cw.map(function(w,i){return"<col min=\""+(i+1)+"\" max=\""+(i+1)+"\" width=\""+w+"\" customWidth=\"1\"/>"}).join("")+"</cols><sheetData>"+
     rows.map(function(row,ri){return"<row r=\""+(ri+1)+"\">"+row.map(function(c,ci){
       var ref=colRef(ci)+(ri+1);
       if(typeof c==="number")return"<c r=\""+ref+"\"><v>"+c+"</v></c>";
-      return"<c r=\""+ref+"\" t=\"inlineStr\""+(ri===0?" s=\"1\"":"")+"><is><t>"+escX(c)+"</t></is></c>"}).join("")+"</row>"}).join("")+"</sheetData></worksheet>";
+      return"<c r=\""+ref+"\" t=\"inlineStr\""+(ri===0?" s=\"2\"":"")+"><is><t>"+escX(c)+"</t></is></c>"}).join("")+"</row>"}).join("")+"</sheetData></worksheet>";
   return zipStore([{name:"[Content_Types].xml",data:u8(ct)},{name:"_rels/.rels",data:u8(r1)},{name:"xl/workbook.xml",data:u8(wb)},{name:"xl/_rels/workbook.xml.rels",data:u8(r2)},{name:"xl/styles.xml",data:u8(st)},{name:"xl/worksheets/sheet1.xml",data:u8(sd)}])}
 function dl(bytes,name,mime){var blob=new Blob([bytes],{type:mime||"application/octet-stream"}),a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
@@ -816,7 +817,7 @@ docxForBadges:function(list){var self=this,rels="",files=[],rid=100;
     if(c&&c.logo){var l64=c.logo.split(",")[1];rels+="<Relationship Id=\""+rl+"\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/lg"+i+".png\"/>";
       files.push({name:"word/media/lg"+i+".png",data:b64dec(l64)})}else rl=null;
     xml+=self.badgeTableXml(w,rq,rp,rl);
-    if(i<list.length-1)xml+="<w:p><w:pPr><w:spacing w:after=\"60\"/></w:pPr></w:p>"});
+    if(i<list.length-1)xml+="<w:p><w:pPr><w:spacing w:after=\"0\" w:before=\"0\" w:line=\"220\" w:lineRule=\"exact\"/>"+(((i+1)%4===0)?"<w:pageBreakBefore/>":"")+"</w:pPr></w:p>"});
   return buildDocx(xml+"<w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr></w:p>",{rels:rels,files:files})},
 badgePng:function(id){var self=this,w=this.workerById(id);if(!w)return;
   var b=this.badgeOf(w.id),c=this.myCompany(),cv=document.createElement("canvas");
@@ -1232,7 +1233,7 @@ qzFiles:function(from,to){var rows=this.qzRows(from,to),tot=this.qzTotals(from,t
   var xbytes=buildXlsx("Quinzaine",data);
   function run(t,bold){return"<w:r><w:rPr>"+(bold?"<w:b/>":"")+"<w:sz w:val=\"20\"/>"+(bold?"<w:color w:val=\"0e7490\"/>":"")+"</w:rPr><w:t>"+escX(t)+"</w:t></w:r>"}
   function para(t,bold,sz){return"<w:p><w:r><w:rPr>"+(bold?"<w:b/>":"")+"<w:sz w:val=\""+(sz||20)+"\"/>"+(sz&&sz>=22?"<w:color w:val=\"0e7490\"/>":"")+"</w:rPr><w:t>"+escX(t)+"</w:t></w:r></w:p>"}
-  function tr(cells,bold){return"<w:tr>"+cells.map(function(cl){return"<w:tc><w:tcPr><w:tcW w:w=\"1400\" w:type=\"dxa\"/></w:tcPr><w:p>"+run(String(cl),bold)+"</w:p></w:tc>"}).join("")+"</w:tr>"}
+  function tr(cells,bold){return"<w:tr>"+cells.map(function(cl){return"<w:tc><w:tcPr><w:tcW w:w=\"1400\" w:type=\"dxa\"/>"+(bold?"<w:shd w:val=\"clear\" w:fill=\"dbeafe\"/>":"")+"</w:tcPr><w:p>"+run(String(cl),bold)+"</w:p></w:tc>"}).join("")+"</w:tr>"}
   var bx="";
   bx+=para((c?c.name:"POINTPRO"),true,26)+para("RAPPORT DE QUINZAINE — "+this.qzLabel(from),true,22);
   bx+=para((c?[c.adresse,c.ville,c.tel1].filter(Boolean).join(" · "):""),false,16);
@@ -1346,7 +1347,7 @@ reportsDocx:function(kind,ids,from,to){var c=this.myCompany(),rows=this.reportRo
   p(run([c&&c.adresse?c.adresse:"",c&&c.ville,c&&c.tel1].filter(Boolean).join(" · "),16)+"")+
   p(run("Généré par POINTPRO le "+dLabel(today())+" — Édité par "+(this.user().name),16)+"");
   var head=["Nom","Matricule","Date","Arrivée","Départ","Pauses","Effectif","HS","Statut","Correction"];
-  function tr(cells,bold){return"<w:tr>"+cells.map(function(cl){return"<w:tc><w:tcPr><w:tcW w:w=\"900\" w:type=\"dxa\"/></w:tcPr><w:p>"+run(String(cl),16,bold)+"</w:p></w:tc>"}).join("")+"</w:tr>"}
+  function tr(cells,bold){return"<w:tr>"+cells.map(function(cl){return"<w:tc><w:tcPr><w:tcW w:w=\"900\" w:type=\"dxa\"/>"+(bold?"<w:shd w:val=\"clear\" w:fill=\"dbeafe\"/>":"")+"</w:tcPr><w:p>"+run(String(cl),20,bold)+"</w:p></w:tc>"}).join("")+"</w:tr>"}
   bodyXml+="<w:tbl><w:tblPr><w:tblW w:w=\"9500\" w:type=\"dxa\"/><w:tblBorders>"+["top","left","bottom","right","insideH","insideV"].map(function(s){return"<w:"+s+" w:val=\"single\" w:sz=\"4\" w:color=\"334155\"/>"}).join("")+"</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w=\"1900\"/><w:gridCol w:w=\"1100\"/><w:gridCol w:w=\"900\"/><w:gridCol w:w=\"800\"/><w:gridCol w:w=\"800\"/><w:gridCol w:w=\"800\"/><w:gridCol w:w=\"800\"/><w:gridCol w:w=\"700\"/><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"1200\"/></w:tblGrid>"+
   tr(head,true)+rows.map(function(r){return tr(r,false)}).join("")+"</w:tbl>";
   bodyXml+=p(run("",16))+p(run("Visa responsable : ______________________    Visa travailleur : ______________________",16))+
@@ -1408,7 +1409,7 @@ claimsPdf:function(){var cls=sc(DB.claims),c=this.myCompany();
   cls.map(function(cl){var w=App.workerById(cl.workerId);return"<tr><td>#"+cl.id.slice(-5)+"</td><td>"+esc(w?w.nom:"")+"</td><td>"+cl.date+"</td><td>"+esc(cl.type)+"</td><td>"+cl.status+"</td><td>"+esc(cl.decision||"")+"</td></tr>"}).join("")+"</table>";
   this.printHtml(html)},
 printHtml:function(html){var w=window.open("","_blank");if(!w){this.toast("Autorise les fenêtres surgissantes","no");return}
-  w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>POINTPRO</title></head><body style='font-family:Arial'>"+html+"</body></html>");
+  w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>POINTPRO</title><style>body{font-family:Arial;font-size:14px;color:#1e293b}h2{color:#0e7490}table{border-collapse:collapse;width:100%;font-size:13px}th{background:#0e7490;color:#fff;padding:7px 6px;text-align:left;border:1px solid #0e7490}td{padding:6px;border:1px solid #cbd5e1}tr:nth-child(even) td{background:#f1f5f9}</style></head><body>"+html+"</body></html>");
   w.document.close();setTimeout(function(){w.print()},500)},
 // ---------- PLUS / RÉGLAGES ----------
 vMore:function(){return this.sec("Plus","Configuration, sécurité et supervision")+
@@ -1416,7 +1417,7 @@ vMore:function(){return this.sec("Plus","Configuration, sécurité et supervisio
   ["sites","📍 "+this.T("site")+"s & équipes","sites"],["users","👤 Utilisateurs & rôles","users"],["mails","📧 Quinzaines & emails","mails"],["settings","🏢 Mon entreprise","settings"],
   ["audit","🛡️ Journal d’audit","audit"],["notif","🔔 Notifications","notif"],["tests","🧪 Auto-tests","tests"],["guides","📖 Guides & FAQ","guides"]]
   .filter(function(m){return true}).map(function(m){return"<div class=\"lrow\" onclick=\"App.setTab('"+m[2]+"')\" style=\"cursor:pointer\"><div style=\"font-size:22px\">"+m[0].slice(0,3)+"</div><div class=\"grow\"><div class=\"nm\" style=\"font-size:15px\">"+m[0]+"</div></div><div class=\"mut\">›</div></div>"}).join("")+
-  "<div class=\"mut small\" style=\"text-align:center;margin-top:16px\">POINTPRO · version <b>2026-12-01-1</b> · correction ouverture des rapports Word</div>"+
+  "<div class=\"mut small\" style=\"text-align:center;margin-top:16px\">POINTPRO · version <b>2026-12-01-2</b> · rapports Word/Excel/PDF améliorés</div>"+
   "<div class=\"grid2\" style=\"margin-top:14px\"><button class=\"btn\" onclick=\"App.backupExport()\">💾 Sauvegarde</button>"+
   "<button class=\"btn\" onclick=\"document.getElementById('bimp').click()\">📥 Restaurer</button></div>"+
   "<button class=\"btn blk\" style=\"margin-top:10px\" onclick=\"App.pwaKit()\">📱 Générer le kit d’installation PWA (app sur le téléphone)</button>"+
@@ -1634,4 +1635,3 @@ window.addEventListener("online",function(){App.toast("Connexion rétablie — l
 </script>
 </body>
 </html>
-<!-- deploy retry -->
